@@ -45,7 +45,7 @@ Il est destiné au **développement** et à la **recette**. Hors mode dev d'Angu
 - Bouton flottant + fenêtre (raccourci `Alt+Shift+O`, touche physique `O` : valable en AZERTY), ou composant `<oidc-debug-panel>` dans une page de votre choix.
 - **Bandeau de synthèse** toujours visible dans la fenêtre : état de la session, expiration, erreurs et avertissements, dernier appel OAuth / API, décalage d'horloge estimé.
 - **7 panneaux** : Findings, Tokens, Config & discovery, Events, Network, Session, Tools.
-- **45 règles de diagnostic** (42 issues du catalogue + 3 règles `KIT-*` sur l'installation elle-même) ; 20 règles du catalogue (62 au total) ne sont **pas** implémentées : voir la section 11.
+- **47 règles de diagnostic** (42 issues du catalogue + 2 règles `API-*` de la version 1.1 sur l'échange de tokens avec l'API + 3 règles `KIT-*` sur l'installation elle-même) ; 20 règles du catalogue (62 au total) ne sont **pas** implémentées : voir la section 11.
 - Capture **précoce** des événements de la bibliothèque (elle ne les rejoue pas) et **chronologie qui survit** aux rechargements causés par un login OAuth.
 - Récupération automatique du **discovery document** et du **JWKS**, comparaison avec la configuration, sonde CORS / réseau.
 - Rapport **masqué** (Markdown ou JSON) copiable ou téléchargeable, pour un ticket.
@@ -86,7 +86,7 @@ Importez **uniquement** depuis le barrel `index.ts` (`import { ... } from './oid
 | `withRule(rule)` | Ajoute une règle de diagnostic ; une règle de même `id` qu'une règle intégrée la **remplace**. |
 | `withProbe(probe)` | Ajoute une sonde déclenchée à la main, listée dans l'onglet *Tools*. Elle reçoit un `fetch` à liste blanche d'origines. |
 | `withoutPanels(...ids)` | Retire des onglets intégrés (`'findings'`, `'tokens'`, `'config'`, `'events'`, `'network'`, `'session'`, `'tools'`). Équivalent : `panels: { exclude: [...] }`. |
-| `OIDC_DEBUG_KIT_VERSION` | Version du kit (chaîne, `'1.0.0'` pour cette version). |
+| `OIDC_DEBUG_KIT_VERSION` | Version du kit (chaîne, `'1.1.0'` pour cette version). |
 | `OIDC_DEBUG_PANELS`, `OIDC_DEBUG_RULES`, `OIDC_DEBUG_PROBES` | Jetons d'injection multi-fournisseurs derrière `withPanel` / `withRule` / `withProbe`. |
 | Types | `OidcDebugKitConfig`, `OidcDebugKitFeature`, `DiagnosticRule`, `Finding`, `Severity`, `Confidence`, `DebugSnapshot`, `DebugPanelDef`, `DebugProbe`, `ProbeResult`, `KitFetch`. |
 
@@ -230,7 +230,7 @@ Un finding est un constat produit par une règle sur ce que le navigateur peut v
 
 ## 11. Les règles de diagnostic
 
-Le catalogue compte **62 règles**. Le kit en implémente **45** (`BUILTIN_RULES`, comptées dans le code) : **42** du catalogue (`DISC-*` 5, `CFG-*` 5, `CB-*` 7, `TOK-*` 12, `REF-*` 5, `SESS-*` 2, `API-*` 4, `ENV-*` 2) + **3** règles `KIT-*` ajoutées par le kit. Sévérité = sévérité par défaut ; certaines règles la modulent selon le cas.
+Le catalogue compte **62 règles**. Le kit en implémente **47** (`BUILTIN_RULES`, comptées dans le code) : **42** du catalogue (`DISC-*` 5, `CFG-*` 5, `CB-*` 7, `TOK-*` 12, `REF-*` 5, `SESS-*` 2, `API-*` 4, `ENV-*` 2) + **2** règles `API-*` ajoutées en 1.1 (`API-ID-ACCEPTED`, `API-401-RECOVERY`, fichier `api-recovery.rules.ts`) + **3** règles `KIT-*` ajoutées par le kit. Sévérité = sévérité par défaut ; certaines règles la modulent selon le cas.
 
 ### Implémentées
 
@@ -302,6 +302,8 @@ Le catalogue compte **62 règles**. Le kit en implémente **45** (`BUILTIN_RULES
 | `API-NOAUTH` | warning | Appel d'API sans `Authorization` alors que l'utilisateur est connecté (`allowedUrls`, `withInterceptorsFromDi`...). |
 | `API-401` | error | L'API a refusé le token. Le kit lit `WWW-Authenticate: Bearer error=..., error_description=...` et le corps JSON (`error`, `error_description`, ou `code` + `message`), extrait la valeur attendue quand le message la cite (« expected: ... »), la compare à `aud` / `iss` du token (audience ou issuer refusés), et pour une mauvaise signature compare le `kid` du token au JWKS du fournisseur. |
 | `API-403` | warning | L'API a accepté le token mais refusé la requête (rôles et scopes du token affichés). |
+| `API-ID-ACCEPTED` | error | L'API a répondu 2xx (ou 304) à une requête portant l'**ID token** : une API doit le refuser (son audience est le client). Les routes qui répondent aussi 2xx **sans** `Authorization` sont publiques et ignorées ; confiance « certain » si la même route a refusé un autre appel (sans token, ou avec l'access token), « probable » sinon. |
+| `API-401-RECOVERY` | error / warning | Ce que la page a fait après un 401, d'après ce que le kit voit : 401 resté **sans réaction** pendant 10 s (ni refresh, ni nouveau token, ni logout, ni rejeu réussi) ; **refresh échoué** après un 401 sans login ni logout ensuite ; **boucle** (la route répond encore 401 alors que le token a été renouvelé) ou **rafale** de 4 appels identiques refusés en 5 s (warning) ; **plusieurs refresh** démarrés à moins de 2 s l'un de l'autre (un par requête au lieu d'un pour toutes ; error si l'un a échoué). Limites : une redirection de la page entière vers le login efface la page et ses enregistrements (donc un « 401 -> login » qui marche ne produit **aucun** finding), et une réaction faite dans la page (navigation du routeur vers votre propre écran de connexion) est invisible : regardez l'écran. |
 | `API-CORS` | error | Appel d'API sans réponse lisible (statut 0) : CORS ou réseau selon la sonde. |
 | `ENV-MIXED` | error | Page `https` qui appelle des endpoints `http` ; warning : application en `http` sur un hôte autre que `localhost`. |
 | `ENV-INSECURE` | warning | Contexte non sécurisé (`crypto.subtle` indisponible). |
@@ -357,6 +359,7 @@ Seules les pistes **réellement implémentées** sont citées.
 | 6 | `invalid issuer in discovery document` / `discovery_document_validation_error` | `DISC-ISSUER`, `DISC-HOST`, `DISC-HTTPS`, `TOK-ISS` |
 | 7 | Boucle de redirections vers le fournisseur | pas de règle dédiée (`LOGIN-LOOP` n'existe pas) ; pistes : `TOK-SLACK`, `TOK-CLOCK`, `CB-*`, `SESS-LOST` |
 | 8 | API : 401 alors que l'utilisateur est connecté | `API-401`, `TOK-AUD`, `TOK-ISS`, `TOK-KID`, `TOK-CLOCK`, `API-NOAUTH` ; onglet *Network* |
+| 8b | Le site se fige ou boucle après un 401 ; l'API accepte le mauvais token | `API-401-RECOVERY` (aucune réaction, refresh échoué, boucle, refresh simultanés), `API-ID-ACCEPTED`, `REF-DEAD` |
 | 9 | API : 403 | `API-403`, `TOK-ROLES`, `TOK-SCOPE` |
 | 10 | Pas d'en-tête `Authorization` sur les appels API | `API-NOAUTH` (`allowedUrls`, `withInterceptorsFromDi`, URL hors liste) ; *Network* |
 | 11 | Déconnecté après quelques minutes, token expiré non renouvelé | `REF-NOT-ARMED`, `REF-NO-RT`, `REF-GRANT`, `TOK-SLACK`, `REF-DEAD` |

@@ -1,5 +1,6 @@
 import type { DebugSnapshot, DiagnosticRule, Finding, Severity } from '../state/model';
 import { errorMessage } from '../util';
+import { API_RECOVERY_RULES } from './rules/api-recovery.rules';
 import { CALLBACK_RULES } from './rules/callback.rules';
 import { CONFIG_RULES } from './rules/config.rules';
 import { KIT_RULES } from './rules/kit.rules';
@@ -14,6 +15,7 @@ export const BUILTIN_RULES: readonly DiagnosticRule[] = [
   ...REFRESH_RULES,
   ...SESSION_RULES,
   ...API_RULES,
+  ...API_RECOVERY_RULES,
   ...ENV_RULES,
   ...KIT_RULES,
 ];

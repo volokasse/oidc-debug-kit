@@ -3,6 +3,13 @@
 Semantic Versioning. The first entry MUST equal `OIDC_DEBUG_KIT_VERSION` in `oidc-debug-kit/version.ts` (checked by a test).
 A change of `OidcDebugKitConfig` or of the extension contracts (`DiagnosticRule`, `DebugPanelDef`, `DebugProbe`) is a major version.
 
+## [1.1.0]
+
+Two new `API-*` rules that audit how the application and its API exchange tokens (47 rules in total). No change to `OidcDebugKitConfig` or to the extension contracts.
+
+- `API-ID-ACCEPTED` (error): the API answered 2xx (or 304) to a request that carried the ID token. An API must refuse it: its audience is the client. Routes that also answer 2xx without any `Authorization` header are public and are ignored; the finding is `certain` when the same route refused another call (no token, or the access token), `probable` otherwise.
+- `API-401-RECOVERY` (error / warning): what the page did after an API 401, judged only from what the kit can see in the page. It reports (1) a 401 followed, for 10 s, by no refresh, no new token, no logout and no successful replay; (2) a refresh that failed after a 401 with no login or logout after it; (3) a route that keeps answering 401 although the token was renewed (loop), or 4 identical refused calls within 5 s (burst, warning); (4) two or more refreshes started within 2 s of each other (one per failing request instead of one for all; an error when one of them failed). A full-page redirect to the login erases the page and its records, so a working "401 -> login" produces no finding; a reaction made inside the page (router navigation) cannot be seen, hence the `probable` confidence.
+
 ## [1.0.0]
 
 First release.

@@ -221,7 +221,7 @@ CHANGELOG.md
 verify-install.mjs     <- vérification optionnelle (section 8)
 ```
 
-Dans les commandes ci-dessous, `<zip>` est le nom de votre fichier (`oidc-debug-kit.zip` ou `oidc-debug-kit-<version>.zip`, par exemple `oidc-debug-kit-1.0.0.zip`). Placez-vous **à la racine de votre projet**, avec le zip dans le dossier courant.
+Dans les commandes ci-dessous, `<zip>` est le nom de votre fichier (`oidc-debug-kit.zip` ou `oidc-debug-kit-<version>.zip`, par exemple `oidc-debug-kit-1.1.0.zip`). Placez-vous **à la racine de votre projet**, avec le zip dans le dossier courant.
 
 ### PowerShell (Windows)
 
@@ -417,7 +417,7 @@ Exemple de sortie réussie :
 ```text
 ok    Angular 19.2.27 (installed): verified (the reference version)
 ok    angular-oauth2-oidc 19
-ok    kit 1.0.0 found at <...>/src/app/oidc-debug-kit/version.ts
+ok    kit 1.1.0 found at <...>/src/app/oidc-debug-kit/version.ts
 ```
 
 Chaque problème apparaît sur une ligne `FAIL  ...` (sur la sortie d'erreur) et le code de sortie vaut **1** ; il vaut **0** quand tout est bon. Si le projet n'a pas de `package.json`, le script le dit (`No package.json in ...`) et sort avec le code 1.
@@ -445,7 +445,7 @@ Avec un vrai fournisseur d'identité configuré :
 3. **Connectez-vous** (votre bouton de login). La page est rechargée plusieurs fois pendant un login OAuth : la chronologie du kit survit à ces rechargements (elle est conservée dans le `sessionStorage`, masquée, jamais de token).
 4. Onglet **Events** : vous devez voir, dans l'ordre, des événements comme `discovery_document_loaded` puis `token_received`, y compris ceux émis **avant** le démarrage d'Angular (le kit démarre tôt et les rejoue avec leur heure réelle).
 5. Onglet **Tokens** : l'access token et l'ID token sont décodés (en-tête et claims). Vérifiez `iss`, `aud`, `exp`, `scope` et vos rôles (au chemin `rolesClaimPath`). La signature n'est jamais affichée.
-6. Appelez votre API (votre bouton « Appeler l'API »). Onglet **Network** : l'appel apparaît avec son statut, sa durée et la forme de l'en-tête `Authorization` (colonne *Authorization* : par exemple « Bearer · access token », soit le schéma et le token concerné ; la longueur du token est dans l'onglet *Tokens*). En cas de 401 ou 403, l'onglet *Findings* contient `API-401` ou `API-403`.
+6. Appelez votre API (votre bouton « Appeler l'API »). Onglet **Network** : l'appel apparaît avec son statut, sa durée et la forme de l'en-tête `Authorization` (colonne *Authorization* : par exemple « Bearer · access token », soit le schéma et le token concerné ; la longueur du token est dans l'onglet *Tokens*). En cas de 401 ou 403, l'onglet *Findings* contient `API-401` ou `API-403`. `API-ID-ACCEPTED` signale une API qui accepte l'ID token, et `API-401-RECOVERY` une application qui ne réagit pas à un 401 (voir `oidc-debug-kit/README.md`, section 11).
 7. Onglet **Findings** : zéro erreur (✖) et zéro avertissement (▲) est l'objectif ; les informations (ℹ) ne comptent pas. Un login sain avec le refresh automatique armé n'affiche que des informations. Si `REF-NOT-ARMED` apparaît, `setupAutomaticSilentRefresh()` n'est pas appelé (section 3.2). Chaque finding donne la cause probable et une piste de correction (`Fix / next step`).
 8. Onglet **Tools** : « Copy report (Markdown) » produit un rapport **masqué** à coller dans un ticket.
 
